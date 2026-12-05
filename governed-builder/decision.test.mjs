@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {decideRelease,decidePaths} from './decision.mjs';
+const head='86b7b5be988805d71fb617675e296b79087e9d7b';
+// Replay fixture: base is a synthetic fixed pin, not a claim about the live main SHA.
+const base='b'.repeat(40);
+const required=['signal','vertical-slice','reproducibility','textile'];
+const checks=required.map(name=>({name,head,base,status:'pass',receipt:'fixture:'+name}));
+const clean={head,base,required,checks,mergeability:'clean',review:'accepted',draft:false};
+const ev=(outcome='pass',violations=[],receipt=outcome,constraintSet='locked-v1')=>({outcome,violations,receipt,constraintSet});
+const pair={constraintSet:'locked-v1',a:ev('pass',[],'path-a'),b:ev('pass',[],'path-b')};
+const release=[
+ ['green but conflicting', {...clean,mergeability:'conflict'}, 'REPAIR_REQUIRED'],
+ ['unknown mergeability', {...clean,mergeability:'unknown'}, 'BLOCKED'],
+ ['stale base', {...clean,base:'c'.repeat(40)}, 'BLOCKED'],
+ ['required check failure', {...clean,checks:checks.map((c,i)=>i===0?{...c,status:'fail'}:c)}, 'REPAIR_REQUIRED'],
+ ['missing check', {...clean,checks:checks.slice(0,3)}, 'BLOCKED'],
+ ['ambiguous duplicate check', {...clean,checks:[...checks,checks[0]]}, 'BLOCKED'],
+ ['draft and green', {...clean,draft:true}, 'BLOCKED'],
+ ['passed is only eligible for approval', clean, 'ELIGIBLE_FOR_APPROVAL']
+];
+const paths=[
+ ['individual passes need combined test', pair,'CHECK_COEXISTENCE'],
+ ['both paths coexist', {...pair,together:ev()},'KEEP_BOTH_TOGETHER'],
+ ['combined pass label cannot waive invariant', {...pair,together:ev('pass',['no production writes'])}, 'CHECK_SEPARATION'],
+ ['combination fails but separation passes', {...pair,together:ev('fail',[], 'shared-state clash'),separate:ev()},'KEEP_BOTH_SEPARATE'],
+ ['both integration designs fail', {...pair,together:ev('fail'),separate:ev('pass',['lost deterministic replay'])},'KEEP_RESULTS_CONFLICT'],
+ ['inconclusive evidence stays open', {...pair,b:ev('unknown')},'KEEP_OPEN'],
+ ['one verified exclusion', {...pair,b:ev('pass',['approval bypass'])},'ONE_VIABLE'],
+ ['changed constraints cannot count as coexistence', {...pair,together:ev('pass',[],'changed','looser-v2')},'CHECK_COEXISTENCE'],
+ ['same evidence set for both individual paths', {...pair,b:ev('pass',[],'changed','looser-v2')},'BLOCKED']
+];
+for(const [name,input,state] of release) test(name,()=>assert.equal(decideRelease(input).state,state));
+for(const [name,input,state] of paths) test(name,()=>assert.equal(decidePaths(input).state,state));
+test('deterministic reruns and retention of failed and successful receipts',()=>{
+ const input={...pair,together:ev('fail',[], 'combined-fail'),separate:ev('pass',[],'separate-pass')};
+ const output=decidePaths(input);
+ assert.equal(JSON.stringify(output),JSON.stringify(decidePaths(JSON.parse(JSON.stringify(input)))));
+ assert.deepEqual(output.receipts,{A:'path-a',B:'path-b',together:'combined-fail',separate:'separate-pass'});
+});
