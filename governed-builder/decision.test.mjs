@@ -63,3 +63,51 @@ test('historical nightly proof normalization masks an integrity-only change',()=
  assert.deepEqual(normalize(before,['createdAt','generatedAt','updatedAt','sha256']),normalize(after,['createdAt','generatedAt','updatedAt','sha256']));
  assert.notDeepEqual(normalize(before,['createdAt','generatedAt','updatedAt']),normalize(after,['createdAt','generatedAt','updatedAt']));
 });
+
+
+import {assessRecovery} from './recovery.mjs';
+const approval={constraintsId:'constraints:v1',criteriaId:'acceptance:v1',effects:['read','local-test']};
+const fallback={method:'inherited-model-smoke',evidence:'config:v2',...approval,verifiable:true,coverage:'full'};
+const recovery={objectiveId:'seed-loom:34',predecessor:'PR32@pinned-head',step:'start configured model',failureReceipt:'startup-rejection:v1',approved:approval,options:[fallback],attempts:[{method:'pinned-model',evidence:'config:v1',outcome:'blocked',receipt:'startup-rejection:v1'}],independent:[{id:'read-existing-proof',authorized:true,dependsOnFailedStep:false},{id:'push',authorized:false,dependsOnFailedStep:false}]};
+test('startup failure changes method and continues same run with breadcrumbs',()=>{
+ const r=assessRecovery(recovery);
+ assert.equal(r.decision,'CONTINUE_SAME_RUN');
+ assert.deepEqual(r.selected,['inherited-model-smoke']);
+ assert.equal(r.history[0].receipt,'startup-rejection:v1');
+ assert.equal(r.predecessor,recovery.predecessor);
+ assert.equal(r.affectedGate,'open');
+});
+test('workaround cannot retry unchanged evidence, change scope, or lower requirements',()=>{
+ const r=assessRecovery({...recovery,options:[
+  {...fallback,method:'pinned-model',evidence:'config:v1'},
+  {...fallback,method:'remote-write',effects:['push']},
+  {...fallback,method:'skip-fixture',criteriaId:'acceptance:v0'},
+  {...fallback,method:'trust-unverifiable',verifiable:false}
+ ]});
+ assert.equal(r.decision,'HOLD_AFFECTED_STEP');
+ assert.equal(r.evaluated.filter(x=>x.disposition==='excluded').length,4);
+ assert.deepEqual(r.independent,['read-existing-proof']);
+});
+test('partial workaround leaves exact original gate open',()=>{
+ const r=assessRecovery({...recovery,options:[{...fallback,coverage:'partial',remainingGate:'independent index build comparison'}]});
+ assert.equal(r.decision,'CONTINUE_PARTIAL');
+ assert.equal(r.evaluated[0].remainingGate,'independent index build comparison');
+ assert.equal(r.affectedGate,'open');
+});
+test('multiple valid alternatives are preserved, no confidence score or forced winner',()=>{
+ const r=assessRecovery({...recovery,options:[fallback,{...fallback,method:'explicit-installed-model-smoke'}]});
+ assert.deepEqual(r.selected,['inherited-model-smoke','explicit-installed-model-smoke']);
+ assert.match(r.next,/coexistence/);
+});
+
+import {appendBreadcrumb,verifyBreadcrumbs} from './recovery.mjs';
+test('breadcrumbs link attempts and detect alterations',()=>{
+ const attempt={objectiveId:'seed-loom:34',step:'startup',intention:'run one bounded trial',reasoning:'pinned model unavailable',method:'pinned-model',evidence:'startup-error',outcome:'blocked',next:'smoke inherited model',remainingGate:'verify independent index builds'};
+ const a=appendBreadcrumb([],attempt);
+ const b=appendBreadcrumb(a,{...attempt,method:'inherited-model',evidence:'successful-smoke',reasoning:'portable config',outcome:'passed startup',next:'continue original trial'});
+ assert.equal(b[1].previous,a[0].receipt);
+ assert.equal(verifyBreadcrumbs(b),true);
+ assert.equal(verifyBreadcrumbs([{...b[0],outcome:'altered'},b[1]]),false);
+ assert.throws(()=>appendBreadcrumb(a,{...attempt,reasoning:''}),/incomplete/);
+ assert.deepEqual(appendBreadcrumb([],attempt),a);
+});
