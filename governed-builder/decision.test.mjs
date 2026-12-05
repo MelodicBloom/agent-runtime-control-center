@@ -160,3 +160,35 @@ test('inference derives concurrent explanations without assuming motive or appro
  assert.equal(contradicted.hypotheses[2].status,'supported');
  assert.deepEqual(inferContinuation({}).hypotheses,[]);
 });
+
+
+import {resolveGaps} from './evidence-gaps.mjs';
+test('examines a plausible packet, tries sources, and leaves a precise remaining condition',async()=>{
+ const revision='new-head';
+ const r=await resolveGaps({revision,gates:[
+ {id:'compile',observation:'build',closeWith:'build again'},
+ {id:'preview',observation:'served',closeWith:'inspect creation revision'},
+ {id:'comprehension',observation:'recall',require:{firstVisit:true},closeWith:'get unaided first-visit recall'}],
+ evidence:[{kind:'build',revision,result:'pass',ref:'build-receipt'},{kind:'recall',revision:'old-head',result:'pass',ref:'old-visit',attributes:{firstVisit:true}}],
+ sources:[{id:'alias',readOnly:true,observes:['served']},{id:'metadata',readOnly:true,observes:['served']},{id:'cached-review',readOnly:true,observes:['recall']},{id:'email-customer',readOnly:false,observes:['recall']}],
+ read:async id=>id==='metadata'?{records:[{kind:'served',revision,result:'pass',ref:'target-sha'}]}:{reason:'not authoritative for this observation'}});
+ assert.equal(r.state,'INSUFFICIENT_EVIDENCE');
+ assert.deepEqual(r.attempts.map(x=>x.source),['alias','metadata','cached-review']);
+ assert.deepEqual(r.independent,['compile','preview']);
+ assert.equal(r.findings[2].needed.revision,revision);
+ assert.equal(r.findings[2].needed.attributes.firstVisit,true);
+});
+test('keeps conflicting measurements and accepts genuine matching proof without needless lookup',async()=>{
+ const revision='exact';
+ const gate={id:'pixel-match',observation:'comparison',require:{isolated:true},closeWith:'compare two independent renders'};
+ const pass={kind:'comparison',revision,result:'pass',ref:'cpu-proof',attributes:{isolated:true}};
+ const fail={...pass,result:'fail',ref:'gpu-counterexample'};
+ const common={revision,gates:[gate],sources:[],read:async()=>{throw Error('should not read')}};
+ const a=await resolveGaps({...common,evidence:[pass]});
+ const b=await resolveGaps({...common,evidence:[pass,fail]});
+ assert.equal(a.state,'EVIDENCE_COMPLETE');
+ assert.equal(a.attempts.length,0);
+ assert.equal(b.state,'INSUFFICIENT_EVIDENCE');
+ assert.equal(b.findings[0].outcome,'conflicting');
+ assert.deepEqual(b.findings[0].evidence,['cpu-proof','gpu-counterexample']);
+});
