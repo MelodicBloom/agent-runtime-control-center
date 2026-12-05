@@ -111,3 +111,34 @@ test('breadcrumbs link attempts and detect alterations',()=>{
  assert.throws(()=>appendBreadcrumb(a,{...attempt,reasoning:''}),/incomplete/);
  assert.deepEqual(appendBreadcrumb([],attempt),a);
 });
+
+
+const flowSchema = JSON.parse(readFileSync(new URL('./reasoning-flow.schema.json',import.meta.url),'utf8'));
+// Exact keyword subset used by this version of the templates; not a general schema validator.
+function acceptsFlow(s,v){
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ if(s.type==='object' && (!v||typeof v!=='object'||Array.isArray(v))) return false;
+ if(s.type==='array' && !Array.isArray(v)) return false;
+ if(s.type==='string' && typeof v!=='string') return false;
+ if(s.minLength!==undefined && v.length<s.minLength) return false;
+ if(s.minItems!==undefined && v.length<s.minItems) return false;
+ if(s.enum&&!s.enum.includes(v)) return false;
+ if(own(s,'const')&&s.const!==v) return false;
+ if(s.items&&!v.every(x=>acceptsFlow(s.items,x))) return false;
+ if(s.required&&s.required.some(k=>!own(v,k))) return false;
+ if(s.properties&&Object.entries(s.properties).some(([k,x])=>own(v,k)&&!acceptsFlow(x,v[k])))return false;
+ if(s.additionalProperties===false&&Object.keys(v).some(k=>!own(s.properties,k)))return false;
+ if(s.allOf&&s.allOf.some(x=>!acceptsFlow(x,v)))return false;
+ if(s.if&&acceptsFlow(s.if,v)&&!acceptsFlow(s.then,v))return false;
+ return true;
+}
+test('five decision-flow templates validate and reject crossed modes or missing breadcrumbs',()=>{
+ const examples=flowSchema.examples;
+ assert.equal(examples.length,5);
+ for(const e of examples){
+   assert.equal(acceptsFlow(flowSchema,e),true,e.flow.mode);
+   assert.equal(acceptsFlow(flowSchema,{...e,evidence_refs:[]}),false,e.flow.mode);
+   assert.equal(acceptsFlow(flowSchema,{...e,flow:{mode:e.flow.mode}}),false,e.flow.mode);
+ }
+ assert.equal(acceptsFlow(flowSchema,{...examples[1],decision:'ACT'}),false);
+});
