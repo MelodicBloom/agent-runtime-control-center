@@ -38,3 +38,28 @@ test('deterministic reruns and retention of failed and successful receipts',()=>
  assert.equal(JSON.stringify(output),JSON.stringify(decidePaths(JSON.parse(JSON.stringify(input)))));
  assert.deepEqual(output.receipts,{A:'path-a',B:'path-b',together:'combined-fail',separate:'separate-pass'});
 });
+
+
+import {readFileSync} from 'node:fs';
+const ledger=JSON.parse(readFileSync(new URL('./seed-loom-lineage.receipt.json',import.meta.url),'utf8'));
+function continuity(records, goal) {
+ const keep=records.filter(r=>r.goal===goal).map(r=>({pr:r.pr,scope:r.scope,disposition:r.disposition,blocker:r.blocker,citations:r.citations})).sort((a,b)=>a.pr-b.pr);
+ const sameProof=keep.filter(r=>r.scope==='full proof candidate');
+ return {state:sameProof.length>1?'RECONCILE_EXISTING':'PRESERVE_SCOPED_EVIDENCE',keep,launchAnother:false,currentReleaseProof:false};
+}
+test('prior implementations trigger reconciliation, not replacement or release approval',()=>{
+ const decision=continuity(ledger.outcomes,'nightly-repeatability');
+ assert.equal(decision.state,'RECONCILE_EXISTING');
+ assert.deepEqual(decision.keep.map(r=>r.pr),[36,40,44,47,66]);
+ assert.equal(decision.launchAnother,false);
+ assert.equal(decision.currentReleaseProof,false);
+ assert.deepEqual(continuity([...ledger.outcomes].reverse(),'nightly-repeatability'),decision);
+ assert.deepEqual(continuity(ledger.outcomes,'index-repeatability').keep.map(r=>r.pr),[42]);
+});
+test('historical nightly proof normalization masks an integrity-only change',()=>{
+ const before={receipt:{sha256:'artifact-a'},generatedAt:'first'};
+ const after={receipt:{sha256:'artifact-b'},generatedAt:'second'};
+ const normalize=(v,ignored)=>!v||typeof v!=='object'?v:Object.fromEntries(Object.entries(v).filter(([key])=>!ignored.includes(key)).sort().map(([key,value])=>[key,normalize(value,ignored)]));
+ assert.deepEqual(normalize(before,['createdAt','generatedAt','updatedAt','sha256']),normalize(after,['createdAt','generatedAt','updatedAt','sha256']));
+ assert.notDeepEqual(normalize(before,['createdAt','generatedAt','updatedAt']),normalize(after,['createdAt','generatedAt','updatedAt']));
+});
