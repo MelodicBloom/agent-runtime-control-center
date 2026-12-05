@@ -1,0 +1,94 @@
+{
+  "intention": "Explain reproducibility rework and identify continuations without deleting or reclassifying historical evidence as a current release pass.",
+  "reasoning": "Compare acceptance objective and proof scope before source/date; distinguish review status, CI status, merger and fitness. Earlier compatible proofs are reusable evidence, not current approval or proof of pixel identity.",
+  "attempted": [
+    "Read issues #24 and #34 and indexed PRs #32 #36 #40 #42 #44 #47 #66.",
+    "Compared immutable PR heads, exact-head GitHub Actions and open inline findings.",
+    "Read the current main proof coordinator and checked its normalization behavior against a hash-only difference."
+  ],
+  "outcomes": [
+    {
+      "pr": 32,
+      "goal": "builder-runtime",
+      "scope": "agent smoke",
+      "disposition": "open; PR documents bounded runtime smoke pass separate from first implementation trial",
+      "blocker": "Issue #34 records the first startup failed on a hard-coded unavailable model; PR later documented a portable-model smoke and has remaining review findings.",
+      "citations": [
+        "https://github.com/MelodicBloom/seed-loom/pull/32",
+        "https://github.com/MelodicBloom/seed-loom/issues/34"
+      ]
+    },
+    {
+      "pr": 42,
+      "goal": "index-repeatability",
+      "scope": "byte comparison",
+      "disposition": "merged",
+      "blocker": "Historical exact-head slice and root workflows failed; read as merged implementation of the isolated index test, not an image or nightly ingest proof.",
+      "citations": [
+        "https://github.com/MelodicBloom/seed-loom/pull/42",
+        "https://github.com/MelodicBloom/seed-loom/actions/runs/34234156205"
+      ]
+    },
+    {
+      "pr": 36,
+      "goal": "nightly-repeatability",
+      "scope": "design only",
+      "disposition": "merged; design retained",
+      "blocker": "Earlier preflight lacked a reviewed executable specimen and a coordinator, not just a rebase.",
+      "citations": [
+        "https://github.com/MelodicBloom/seed-loom/pull/36",
+        "https://github.com/MelodicBloom/seed-loom/issues/24"
+      ]
+    },
+    {
+      "pr": 40,
+      "goal": "nightly-repeatability",
+      "scope": "full proof candidate",
+      "disposition": "open; exact-head CI action required",
+      "blocker": "Workflow could run on a changed bundle while silently testing the default September 8 specimen.",
+      "citations": [
+        "https://github.com/MelodicBloom/seed-loom/pull/40",
+        "https://github.com/MelodicBloom/seed-loom/actions/runs/45544286794"
+      ]
+    },
+    {
+      "pr": 44,
+      "goal": "nightly-repeatability",
+      "scope": "full proof candidate",
+      "disposition": "open; no passing exact-head proof located",
+      "blocker": "Review flagged root-dependent permission injection, stripped integrity hashes, unread nested assessments, trigger coverage and optional assessment handling.",
+      "citations": [
+        "https://github.com/MelodicBloom/seed-loom/pull/44"
+      ]
+    },
+    {
+      "pr": 47,
+      "goal": "nightly-repeatability",
+      "scope": "dry-run envelope",
+      "disposition": "open; dry-run proof passed",
+      "blocker": "Tested planned outputs for September 10; did not prove two real ingests, Graph Workbench identity or full atomicity.",
+      "citations": [
+        "https://github.com/MelodicBloom/seed-loom/pull/47",
+        "https://github.com/MelodicBloom/seed-loom/actions/runs/34543919657",
+        "https://github.com/MelodicBloom/seed-loom/issues/24#issuecomment-5627103015"
+      ]
+    },
+    {
+      "pr": 66,
+      "goal": "nightly-repeatability",
+      "scope": "full proof candidate",
+      "disposition": "merged; exact-head CI passed",
+      "blocker": "Review confirmed default October 1 input can mask a different changed bundle and that stripping sha256 weakens the proof. The hash omission remains observable on main.",
+      "citations": [
+        "https://github.com/MelodicBloom/seed-loom/pull/66",
+        "https://github.com/MelodicBloom/seed-loom/actions/runs/36958132648",
+        "https://github.com/MelodicBloom/seed-loom/pull/66#discussion_r4213609780",
+        "https://github.com/MelodicBloom/seed-loom/blob/main/scripts/knowledge/prove-nightly-ingest.mjs"
+      ]
+    }
+  ],
+  "inference": "A stale August work order was refreshed after prerequisites merged; separately scoped proof attempts used new starts and different specimens. The issue records the dry-run contribution, but the inspected records do not show a single explicit carry-forward decision that accounts for every competing branch and unresolved finding. Motives or the exact cause of every new PR are not established.",
+  "decision": "Keep #42 as scoped index evidence, #47 as scoped dry-run evidence, and #66 as merged baseline with known blind spots. Keep competing #40/#44 receipts and transferable fixes. Do not open another standalone proof PR or treat age as a supersession decision.",
+  "next_gate": "Reconcile on the existing #66 implementation in one bounded continuation: fail if only a governed hash differs; bind selected bundle and hash to the run; ensure actual graph nodes, candidate-only, deferred Genesis and late rollback remain intact. Do not claim image pixel identity: this audited Seed Loom family compares data/receipts. The exact visual PR family remains unidentified.",
+  "authority": "Read-only on Seed Loom; append findings to the existing governed-builder draft #17 only."
+}

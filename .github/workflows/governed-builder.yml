@@ -1,0 +1,21 @@
+name: Governed Builder decision proofs
+on:
+  pull_request:
+    paths:
+      - 'governed-builder/**'
+      - '.github/workflows/governed-builder.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test governed-builder/decision.test.mjs

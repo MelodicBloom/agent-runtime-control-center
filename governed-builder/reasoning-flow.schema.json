@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Governed Builder decision-flow templates v0.1",
+  "description": "User-facing operational reason and evidence, not hidden deliberation. The executor must verify evidence against an authorized source; schema validity is not approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objective_id",
+    "source_ref",
+    "scope_id",
+    "constraints_id",
+    "acceptance_id",
+    "decision",
+    "reason",
+    "evidence_refs",
+    "next_step",
+    "flow"
+  ],
+  "properties": {
+    "objective_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "constraints_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "acceptance_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "next_step": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "enum": [
+        "ACT",
+        "CONTINUE_SAME_RUN",
+        "CONTINUE_PARTIAL",
+        "TEST_BOTH",
+        "RECONCILE_EXISTING",
+        "HOLD_AFFECTED_STEP"
+      ]
+    },
+    "evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "routine",
+            "recovery",
+            "compare",
+            "reconcile",
+            "hold"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "flow": {
+            "properties": {
+              "mode": {
+                "const": "routine"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "ACT"
+            ]
+          },
+          "flow": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "action",
+              "verification"
+            ],
+            "properties": {
+              "mode": {
+                "const": "routine"
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              },
+              "verification": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "flow": {
+            "properties": {
+              "mode": {
+                "const": "recovery"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "CONTINUE_SAME_RUN",
+              "CONTINUE_PARTIAL"
+            ]
+          },
+          "flow": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "failed_step",
+              "changed_method",
+              "same_requirements_check",
+              "remaining_gate"
+            ],
+            "properties": {
+              "mode": {
+                "const": "recovery"
+              },
+              "failed_step": {
+                "type": "string",
+                "minLength": 1
+              },
+              "changed_method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "same_requirements_check": {
+                "type": "string",
+                "minLength": 1
+              },
+              "remaining_gate": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "flow": {
+            "properties": {
+              "mode": {
+                "const": "compare"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "TEST_BOTH"
+            ]
+          },
+          "flow": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "path_a",
+              "path_b",
+              "coexistence_check",
+              "separation_check"
+            ],
+            "properties": {
+              "mode": {
+                "const": "compare"
+              },
+              "path_a": {
+                "type": "string",
+                "minLength": 1
+              },
+              "path_b": {
+                "type": "string",
+                "minLength": 1
+              },
+              "coexistence_check": {
+                "type": "string",
+                "minLength": 1
+              },
+              "separation_check": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "flow": {
+            "properties": {
+              "mode": {
+                "const": "reconcile"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "RECONCILE_EXISTING"
+            ]
+          },
+          "flow": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "predecessor",
+              "carry_forward",
+              "unresolved_findings"
+            ],
+            "properties": {
+              "mode": {
+                "const": "reconcile"
+              },
+              "predecessor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "carry_forward": {
+                "type": "string",
+                "minLength": 1
+              },
+              "unresolved_findings": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "flow": {
+            "properties": {
+              "mode": {
+                "const": "hold"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "HOLD_AFFECTED_STEP"
+            ]
+          },
+          "flow": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "affected_step",
+              "precise_blocker",
+              "independent_work",
+              "recheck_trigger"
+            ],
+            "properties": {
+              "mode": {
+                "const": "hold"
+              },
+              "affected_step": {
+                "type": "string",
+                "minLength": 1
+              },
+              "precise_blocker": {
+                "type": "string",
+                "minLength": 1
+              },
+              "independent_work": {
+                "type": "string",
+                "minLength": 1
+              },
+              "recheck_trigger": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "objective_id": "seed-loom:34",
+      "source_ref": "seed-loom#32@19e38a2a58972d2ba59756bce6fb5d2da17a3134",
+      "scope_id": "trial:one-test-file",
+      "constraints_id": "no-external-writes:v1",
+      "acceptance_id": "isolated-index-byte-match:v1",
+      "evidence_refs": [
+        "https://github.com/MelodicBloom/seed-loom/issues/34"
+      ],
+      "decision": "ACT",
+      "reason": "A reversible local check is inside the objective.",
+      "next_step": "Read the test and confirm the old assertion hashes the same file twice.",
+      "flow": {
+        "mode": "routine",
+        "action": "Inspect T07",
+        "verification": "Compare both input paths and record the source ref."
+      }
+    },
+    {
+      "objective_id": "seed-loom:34",
+      "source_ref": "seed-loom#32@19e38a2a58972d2ba59756bce6fb5d2da17a3134",
+      "scope_id": "trial:one-test-file",
+      "constraints_id": "no-external-writes:v1",
+      "acceptance_id": "isolated-index-byte-match:v1",
+      "evidence_refs": [
+        "https://github.com/MelodicBloom/seed-loom/issues/34"
+      ],
+      "decision": "CONTINUE_SAME_RUN",
+      "reason": "Startup method failed; this changes execution method, not acceptance.",
+      "next_step": "Run no-edit smoke, then continue the same trial if it passes.",
+      "flow": {
+        "mode": "recovery",
+        "failed_step": "startup with unsupported configured model",
+        "changed_method": "use supported inherited caller model",
+        "same_requirements_check": "same repo, scope, evidence and acceptance",
+        "remaining_gate": "startup and independent output comparison"
+      }
+    },
+    {
+      "objective_id": "seed-loom:34",
+      "source_ref": "seed-loom#32@19e38a2a58972d2ba59756bce6fb5d2da17a3134",
+      "scope_id": "trial:one-test-file",
+      "constraints_id": "no-external-writes:v1",
+      "acceptance_id": "isolated-index-byte-match:v1",
+      "evidence_refs": [
+        "https://github.com/MelodicBloom/seed-loom/issues/34"
+      ],
+      "decision": "TEST_BOTH",
+      "reason": "Both proposed isolation methods are viable.",
+      "next_step": "Preserve both receipts if neither rules out the other.",
+      "flow": {
+        "mode": "compare",
+        "path_a": "independent temp directories",
+        "path_b": "independent runner jobs",
+        "coexistence_check": "CI runner jobs each use isolated temp roots",
+        "separation_check": "local fast feedback and separate CI acceptance without weaker checks"
+      }
+    },
+    {
+      "objective_id": "seed-loom:34",
+      "source_ref": "seed-loom#32@19e38a2a58972d2ba59756bce6fb5d2da17a3134",
+      "scope_id": "trial:one-test-file",
+      "constraints_id": "no-external-writes:v1",
+      "acceptance_id": "isolated-index-byte-match:v1",
+      "evidence_refs": [
+        "https://github.com/MelodicBloom/seed-loom/issues/34"
+      ],
+      "decision": "RECONCILE_EXISTING",
+      "reason": "The earlier work is scoped proof, not current release acceptance.",
+      "next_step": "Carry forward the exact test and check open findings against current source.",
+      "flow": {
+        "mode": "reconcile",
+        "predecessor": "Seed Loom #42",
+        "carry_forward": "retain both isolated output and receipt-byte comparisons",
+        "unresolved_findings": "do not silently drop later hash findings"
+      }
+    },
+    {
+      "objective_id": "seed-loom:34",
+      "source_ref": "seed-loom#32@19e38a2a58972d2ba59756bce6fb5d2da17a3134",
+      "scope_id": "trial:one-test-file",
+      "constraints_id": "no-external-writes:v1",
+      "acceptance_id": "isolated-index-byte-match:v1",
+      "evidence_refs": [
+        "https://github.com/MelodicBloom/seed-loom/issues/34"
+      ],
+      "decision": "HOLD_AFFECTED_STEP",
+      "reason": "No compliant alternative uses the required environment.",
+      "next_step": "Continue reading historical evidence; do not start a duplicate PR.",
+      "flow": {
+        "mode": "hold",
+        "affected_step": "run runtime smoke",
+        "precise_blocker": "no supported target Codex session available",
+        "independent_work": "compare prior receipts and exact source commits",
+        "recheck_trigger": "target session and repo checkout available"
+      }
+    }
+  ]
+}
