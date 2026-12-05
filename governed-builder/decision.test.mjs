@@ -142,3 +142,21 @@ test('five decision-flow templates validate and reject crossed modes or missing 
  }
  assert.equal(acceptsFlow(flowSchema,{...examples[1],decision:'ACT'}),false);
 });
+
+
+import {inferContinuation} from './inference.mjs';
+test('inference derives concurrent explanations without assuming motive or approval',()=>{
+ const f=(value,ref)=>({value,ref});
+ const evidence={firstObjective:f('issue-24','issue-24'),nextObjective:f('issue-24','pr-66'),
+ firstPaths:[f('proof-coordinator','pr-44-diff')],nextPaths:[f('proof-coordinator','pr-66-diff')],
+ currentBase:f('current','main-ref'),testedBase:f('older','run-receipt'),
+ reviewFinding:f('strips-governed-hashes','review-thread'),currentBehavior:f('strips-governed-hashes','main-source')};
+ const result=inferContinuation(evidence);
+ assert.deepEqual(result.hypotheses.map(h=>h.id),['base-drift','implementation-overlap','finding-carried-forward-unresolved']);
+ assert.equal(result.authority,'read-and-propose-only');
+ assert.match(result.unknowns[0],/Why/);
+ const contradicted=inferContinuation({...evidence,scopeSplit:f('dry-run is separately authorized','scope-decision')});
+ assert.equal(contradicted.hypotheses[1].status,'counterevidence');
+ assert.equal(contradicted.hypotheses[2].status,'supported');
+ assert.deepEqual(inferContinuation({}).hypotheses,[]);
+});
